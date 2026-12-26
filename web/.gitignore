@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+.DS_Store
+*.local
+.vite
+.playwright-mcp
+*.log
+
+# Optional large project media (video / full-width images): keep them out of
+# git and host them on a CDN if you add them under public/works/<slug>/.
+public/works/*

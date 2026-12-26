@@ -1,0 +1,9 @@
+# Repo-root ignores (the front-end app has its own rules in web/.gitignore)
+
+# OS / editors
+.DS_Store
+*.log
+
+# Local tooling and deploy artifacts
+.claude/
+deploy/
