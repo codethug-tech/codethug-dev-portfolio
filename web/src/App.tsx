@@ -2,7 +2,7 @@ import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from
 import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
-import Scene from './scene/Scene'
+import Scene, { AVATAR_URL } from './scene/Scene'
 import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
@@ -37,10 +37,11 @@ function detectWebGL(): boolean {
 function SceneFallback() {
   return (
     <div className="scene-fallback" aria-hidden="true">
+      <div className="sf-halo" />
       <div className="sf-ring sf-ring-b" />
       <div className="sf-ring sf-ring-a" />
-      <div className="sf-slab" />
-      <div className="sf-core" />
+      <img className="sf-bust" src={AVATAR_URL} alt="" draggable={false} />
+      <div className="sf-shadow" />
     </div>
   )
 }
@@ -107,7 +108,7 @@ export default function App() {
     target: worksRef,
     offset: ['start end', 'start center'],
   })
-  const fogBg = useTransform(worksProgress, [0, 1], ['rgba(10, 10, 10, 0)', 'rgba(10, 10, 10, 0.55)'])
+  const fogBg = useTransform(worksProgress, [0, 1], ['rgba(242, 241, 236, 0)', 'rgba(242, 241, 236, 0.55)'])
   // Reading scrim (right column only) fades in once the hero leaves.
   const scrimOpacity = useTransform(scrollY, [0, 520], [0, 1])
   const cueOpacity = useTransform(scrollY, [0, 160], [1, 0])
@@ -174,18 +175,18 @@ export default function App() {
           <SceneBoundary>
             <Canvas
               dpr={[1, 1.75]}
-              camera={{ position: [0, 1.3, 10.6], fov: 36, near: 0.1, far: 200 }}
+              camera={{ position: [0, 0.15, 10.8], fov: 36, near: 0.1, far: 200 }}
               gl={{
                 antialias: true,
                 alpha: false,
                 stencil: false,
                 powerPreference: 'high-performance',
                 failIfMajorPerformanceCaveat: false,
-                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMapping: THREE.NoToneMapping,
               }}
               fallback={<SceneFallback />}
             >
-              <color attach="background" args={['#0a0a0a']} />
+              <color attach="background" args={['#f2f1ec']} />
               <Suspense fallback={null}>
                 <Scene />
               </Suspense>

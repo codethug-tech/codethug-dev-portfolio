@@ -1,32 +1,64 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, RoundedBox, useGLTF } from '@react-three/drei'
+import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { useScrollStore } from '../store'
 
 /* --------------------------------------------------------------------------
-   Scene tuning — every look constant lives right here.
+   Light editorial gallery scene — Victor's sculpted 3D bust staged on warm
+   off-white studio paper (#F2F1EC). Every look constant lives right here.
    -------------------------------------------------------------------------- */
 const CAMERA = {
-  damping: 3.2, // how quickly the camera settles on its scroll pose
-  parallax: 0.6, // cursor parallax strength (world units)
+  home: new THREE.Vector3(0, 0.15, 10.8), // resting camera (hero framing)
+  look: new THREE.Vector3(0, 0.15, 0),
+  damping: 3.0, // how quickly the camera settles on its pose
+  parallax: 0.34, // cursor parallax strength (world units)
   parallaxEase: 4.0, // cursor smoothing
-  mobilePullback: 1.3, // phones: pull the camera back so the piece stays small
-  mobileLookScale: 0.55, // phones: soften the horizontal offset
   fov: 36,
+  mobileBreak: 640,
 }
 
-// Scroll beats: 0 = hero · 1 = timeline start · 2 = timeline end · 3 = projects end.
-// Positions orbit the centrepiece; the look target shifts +X to push the
-// monolith into the left column while the timeline copy sits on the right.
-const CAMERA_KEYS: { pos: [number, number, number]; look: [number, number, number] }[] = [
-  // Hero: camera tilted slightly down so the centrepiece floats in the upper
-  // half, clear of the name and about copy sitting along the bottom.
-  { pos: [0, 1.3, 10.6], look: [0, -0.55, 0] },
-  { pos: [4.3, 0.75, 8.5], look: [1.65, 0.1, 0] },
-  { pos: [5.0, 2.05, 7.6], look: [1.75, -0.15, 0] },
-  { pos: [6.0, 0.5, 6.7], look: [2.35, 0.25, 0] },
+// The cutout is a square 1024×1024 texture with the bust centred on its
+// content bbox, so the plane simply sits on the figure's centre.
+const AVATAR_URL = `${import.meta.env.BASE_URL}images/victor-3d-avatar.png`
+const AVATAR_PLANE = 4.2 // world units — figure spans ≈ 3.6 units tall
+
+type AvatarPose = {
+  x: number
+  y: number
+  z: number
+  s: number // scale
+  ry: number // rotation facing the timeline (turns the bust right)
+  rx: number
+  o: number // opacity — softens the bust behind the project rail
+}
+
+// Scroll beats (see App.tsx measure()):
+//   0   hero · 1 timeline start · 2 timeline end · 2.25 projects settled · 3 projects end
+const POSES: { at: number; pose: AvatarPose }[] = [
+  // Hero: bust centred, large, floating above the "Victor Elere" title with
+  // clean breathing room under the top frame line.
+  { at: 0, pose: { x: 0, y: 1.6, z: 0, s: 0.92, ry: 0, rx: 0, o: 1 } },
+  // Timeline: bust glides left, angled slightly right toward the copy.
+  { at: 1, pose: { x: -2.25, y: 0.36, z: 0, s: 1, ry: 0.3, rx: 0, o: 1 } },
+  // Timeline end: drifts a touch further left and settles back.
+  { at: 2, pose: { x: -2.45, y: 0.5, z: -0.3, s: 0.99, ry: 0.22, rx: 0, o: 1 } },
+  // Projects: scaled and softened behind the left rail, cards glide on the right.
+  { at: 2.25, pose: { x: -3.02, y: 0.52, z: -1.3, s: 0.86, ry: 0.16, rx: 0, o: 0.55 } },
+  { at: 3, pose: { x: -3.14, y: 0.6, z: -1.55, s: 0.82, ry: 0.12, rx: 0, o: 0.42 } },
 ]
+
+function samplePose(beat: number): AvatarPose {
+  const b = THREE.MathUtils.clamp(beat, POSES[0].at, POSES[POSES.length - 1].at)
+  let i = 0
+  while (i < POSES.length - 2 && b > POSES[i + 1].at) i++
+  const a = POSES[i]
+  const c = POSES[i + 1]
+  const raw = THREE.MathUtils.clamp((b - a.at) / (c.at - a.at), 0, 1)
+  const u = raw * raw * (3 - 2 * raw) // smoothstep — gentle dwell at each beat
+  const mix = (k: keyof AvatarPose) => a.pose[k] + (c.pose[k] - a.pose[k]) * u
+  return { x: mix('x'), y: mix('y'), z: mix('z'), s: mix('s'), ry: mix('ry'), rx: mix('rx'), o: mix('o') }
+}
 
 // Shared cursor state (normalised −1…1, plus smoothed values).
 const pointer = { x: 0, y: 0, sx: 0, sy: 0 }
@@ -34,10 +66,10 @@ const pointer = { x: 0, y: 0, sx: 0, sy: 0 }
 /* --------------------------------------------------------------------------
    Optional personal model hook
    --------------------------------------------------------------------------
-   Later, if you export your own character or set piece from Blender / intro3d
-   as `web/public/models/me.glb`, drop the file into public/models/, set the
-   flag below to true, and the procedural centrepiece is swapped for your own
-   model. Nothing is fetched while the flag is false.
+   Later, if you export your own rigged character from Blender / intro3d as
+   `web/public/models/me.glb`, drop the file into public/models/, set the flag
+   below to true, and the bust plane is swapped for your own model. Nothing is
+   fetched while the flag is false.
    -------------------------------------------------------------------------- */
 const USE_PERSONAL_MODEL = false
 const PERSONAL_MODEL_URL = `${import.meta.env.BASE_URL}models/me.glb`
@@ -46,22 +78,23 @@ function PersonalModel() {
   const { scene } = useGLTF(PERSONAL_MODEL_URL)
   const model = useMemo(() => scene.clone(true), [scene])
   return (
-    <group position={[0.35, 0.1, 0.9]} scale={1.3}>
+    <group position={[0, -0.1, 0.4]} scale={1.05}>
       <primitive object={model} />
     </group>
   )
 }
 
 /* --------------------------------------------------------------------------
-   Studio backdrop: matte #0A0A0A → #141414 gradient sphere with a soft
-   vertical glow, so there is never a flat black void behind the piece.
+   Light studio backdrop: warm paper gradient sphere (#F5F4F0 → #E9E8E3)
+   with a soft white gallery pool behind the bust, barely-there architectural
+   wall bands, and a gentle vignette toward the studio floor tone.
    -------------------------------------------------------------------------- */
 function StudioBackdrop() {
   const uniforms = useMemo(
     () => ({
-      uTop: { value: new THREE.Color('#161616') },
-      uBottom: { value: new THREE.Color('#080808') },
-      uGlow: { value: new THREE.Color('#1c1c1c') },
+      uTop: { value: new THREE.Color('#F5F4F0') },
+      uBottom: { value: new THREE.Color('#E8E7E2') },
+      uGlow: { value: new THREE.Color('#FDFCF9') },
     }),
     []
   )
@@ -88,10 +121,22 @@ function StudioBackdrop() {
           void main() {
             vec3 d = normalize(vDir);
             float t = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-            vec3 c = mix(uBottom, uTop, smoothstep(0.0, 1.0, t));
-            float spot = pow(max(dot(d, normalize(vec3(-0.08, 0.16, -1.0))), 0.0), 2.4);
-            c += uGlow * spot;
+            vec3 c = mix(uBottom, uTop, smoothstep(0.05, 0.95, t));
+
+            // Soft studio pool of light centred behind the bust
+            float spot = pow(max(dot(d, normalize(vec3(0.0, 0.02, -1.0))), 0.0), 3.2);
+            c = mix(c, uGlow, spot * 0.5);
+
+            // Faint architectural wall bands either side of the pool
+            float band = smoothstep(0.055, 0.0, abs(abs(d.x) - 0.36));
+            c += vec3(0.011) * band * (1.0 - spot);
+
+            // Gentle edge vignette toward the paper floor tone
+            float vig = smoothstep(0.55, 1.0, abs(d.x));
+            c = mix(c, uBottom, vig * 0.3);
+
             gl_FragColor = vec4(c, 1.0);
+            #include <colorspace_fragment>
           }
         `}
       />
@@ -100,68 +145,141 @@ function StudioBackdrop() {
 }
 
 /* --------------------------------------------------------------------------
-   Monochrome studio lighting: neutral white key + stone fill + a procedural
-   light-former environment (no external HDR file needed).
+   Soft elliptical studio shadow, drawn once into a canvas texture.
    -------------------------------------------------------------------------- */
-function Lights() {
+function useShadowTexture() {
+  return useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 128
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 256, 128)
+    ctx.save()
+    ctx.translate(128, 64)
+    ctx.scale(1, 0.5)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 128)
+    g.addColorStop(0, 'rgba(17,17,16,0.30)')
+    g.addColorStop(0.42, 'rgba(17,17,16,0.14)')
+    g.addColorStop(0.75, 'rgba(17,17,16,0.04)')
+    g.addColorStop(1, 'rgba(17,17,16,0)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(0, 0, 128, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.needsUpdate = true
+    return tex
+  }, [])
+}
+
+/* --------------------------------------------------------------------------
+   One ultra-thin orbital hairline ring: a full ellipse drawn behind the bust
+   (renderOrder 1) plus its front arc drawn over the bust (renderOrder 3),
+   so the ring visibly weaves around him.
+     kind 'xz' — ring lies flat in the horizontal plane (chest orbit)
+     kind 'xy' — ring faces the camera (tilted halo around the head)
+   -------------------------------------------------------------------------- */
+function OrbitRing({
+  kind,
+  radius,
+  tube,
+  position,
+  rotation,
+  scale,
+  opacity,
+  frontOpacity,
+  backRef,
+  frontRef,
+}: {
+  kind: 'xz' | 'xy'
+  radius: number
+  tube: number
+  position: [number, number, number]
+  rotation: [number, number, number]
+  scale?: [number, number, number]
+  opacity: number
+  frontOpacity: number
+  backRef: RefObject<THREE.MeshBasicMaterial>
+  frontRef: RefObject<THREE.MeshBasicMaterial>
+}) {
+  const backGeo = useMemo(() => new THREE.TorusGeometry(radius, tube, 6, 240), [radius, tube])
+  const frontGeo = useMemo(
+    () => new THREE.TorusGeometry(radius, tube * 1.25, 6, 140, Math.PI),
+    [radius, tube]
+  )
+  const backRot: [number, number, number] = kind === 'xz' ? [Math.PI / 2, 0, 0] : [0, 0, 0]
+  const frontRot: [number, number, number] = kind === 'xz' ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI]
+
   return (
-    <>
-      <hemisphereLight args={['#f4f4f1', '#0a0a0a', 0.45]} />
-      <directionalLight position={[6, 9, 7]} intensity={2.15} color="#ffffff" />
-      <directionalLight position={[-7, 4, -5]} intensity={1.15} color="#d5d5d0" />
-      <directionalLight position={[0, -6, 3]} intensity={0.35} color="#b5b5b0" />
-      <Environment resolution={128} frames={1}>
-        <Lightformer
-          form="rect"
-          intensity={2.4}
-          color="#f4f4f1"
-          position={[0, 6, 3]}
-          scale={[12, 5, 1]}
-          rotation={[Math.PI / 2, 0, 0]}
+    <group position={position} rotation={rotation} scale={scale}>
+      <mesh geometry={backGeo} rotation={backRot} renderOrder={1}>
+        <meshBasicMaterial
+          ref={backRef}
+          color="#2e2e2a"
+          transparent
+          opacity={opacity}
+          depthWrite={false}
+          toneMapped={false}
         />
-        <Lightformer
-          form="rect"
-          intensity={1.2}
-          color="#b5b5b0"
-          position={[-7, 1, 1]}
-          scale={[4, 9, 1]}
-          rotation={[0, Math.PI / 2, 0]}
+      </mesh>
+      <mesh geometry={frontGeo} rotation={frontRot} renderOrder={3}>
+        <meshBasicMaterial
+          ref={frontRef}
+          color="#2e2e2a"
+          transparent
+          opacity={frontOpacity}
+          depthWrite={false}
+          toneMapped={false}
         />
-        <Lightformer
-          form="rect"
-          intensity={0.8}
-          color="#ffffff"
-          position={[7, 0, -2]}
-          scale={[4, 10, 1]}
-          rotation={[0, -Math.PI / 2, 0]}
-        />
-        <Lightformer form="ring" intensity={0.6} color="#f4f4f1" position={[0, 0.5, -8]} scale={[8, 8, 1]} />
-      </Environment>
-    </>
+      </mesh>
+    </group>
   )
 }
 
 /* --------------------------------------------------------------------------
-   Hero centrepiece: a dark matte monolith slab, a layered faceted
-   icosahedron core in front of it, a hairline wireframe shell, two orbital
-   rings and sparse floating monochrome dust.
+   The 3D avatar bust — textured plane with genuine spatial depth:
+   orbital hairline rings, sparse charcoal dust motes and a soft studio shadow.
    -------------------------------------------------------------------------- */
-function Centerpiece() {
-  const group = useRef<THREE.Group>(null!)
-  const core = useRef<THREE.Mesh>(null!)
-  const shell = useRef<THREE.LineSegments>(null!)
-  const ringA = useRef<THREE.Mesh>(null!)
-  const ringB = useRef<THREE.Mesh>(null!)
+function AvatarStage() {
+  const poseGroup = useRef<THREE.Group>(null!)
+  const tiltGroup = useRef<THREE.Group>(null!)
   const dust = useRef<THREE.Points>(null!)
+  const bustMat = useRef<THREE.MeshBasicMaterial>(null!)
+  const ringBackA = useRef<THREE.MeshBasicMaterial>(null!)
+  const ringFrontA = useRef<THREE.MeshBasicMaterial>(null!)
+  const ringBackB = useRef<THREE.MeshBasicMaterial>(null!)
+  const ringFrontB = useRef<THREE.MeshBasicMaterial>(null!)
+  const shadowMat = useRef<THREE.MeshBasicMaterial>(null!)
   const reduced = useRef(false)
+  const isMobile = useRef(false)
+
+  const tex = useTexture(AVATAR_URL)
+  useEffect(() => {
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = 8
+    tex.magFilter = THREE.LinearFilter
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.generateMipmaps = true
+    tex.needsUpdate = true
+  }, [tex])
+
+  const shadowTex = useShadowTexture()
 
   useEffect(() => {
     reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    const update = () => {
+      isMobile.current = window.innerWidth <= CAMERA.mobileBreak
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
   }, [])
 
-  // Sparse monochrome dust, seeded so the composition is stable between visits.
+  // Sparse charcoal dust behind the bust, seeded so the composition is stable.
   const dustGeo = useMemo(() => {
-    const count = 150
+    const count = 140
     const positions = new Float32Array(count * 3)
     let seed = 20260526
     const rand = () => {
@@ -169,124 +287,159 @@ function Centerpiece() {
       return seed / 4294967296
     }
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (rand() - 0.5) * 11
-      positions[i * 3 + 1] = (rand() - 0.5) * 7.6
-      positions[i * 3 + 2] = (rand() - 0.5) * 6 - 0.5
+      positions[i * 3] = (rand() - 0.5) * 12
+      positions[i * 3 + 1] = (rand() - 0.5) * 7.4
+      positions[i * 3 + 2] = -1.0 - rand() * 3.6
     }
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     return geo
   }, [])
 
-  // Hairline wireframe shell: edges of a slightly larger icosahedron.
-  const shellGeo = useMemo(() => new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.72, 1)), [])
-  // Hairline outline around the monolith's front face.
-  const slabEdgeGeo = useMemo(() => new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.94, 4.94)), [])
+  const cur = useRef<AvatarPose>({ ...POSES[0].pose })
+  const rest = { ringBackA: 0.44, ringFrontA: 0.5, ringBackB: 0.26, ringFrontB: 0.46, shadow: 1 }
 
   useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05)
     const t = clock.elapsedTime
-    const idle = reduced.current ? 0.25 : 1
+    const idle = reduced.current ? 0.2 : 1
+    const beat = useScrollStore.getState().beat
+    const target = samplePose(beat)
+    const mobileK = isMobile.current ? 0.22 : 1 // phones: keep the bust centred
+    target.x *= mobileK
+    if (isMobile.current) {
+      target.s *= 0.78
+      // phones: tuck the hero bust lower, clear of the corner metadata
+      target.y -= 0.5 * (1 - THREE.MathUtils.clamp(beat, 0, 1))
+    }
 
-    core.current.rotation.y += d * 0.14 * idle
-    core.current.rotation.x += d * 0.045 * idle
-    core.current.position.y = Math.sin(t * 0.55 * idle) * 0.07
+    // Settle the stage pose smoothly toward the scroll-scrubbed target.
+    const e = 1 - Math.exp(-CAMERA.damping * d)
+    const c = cur.current
+    c.x += (target.x - c.x) * e
+    c.y += (target.y - c.y) * e
+    c.z += (target.z - c.z) * e
+    c.s += (target.s - c.s) * e
+    c.ry += (target.ry - c.ry) * e
+    c.rx += (target.rx - c.rx) * e
+    c.o += (target.o - c.o) * e
 
-    shell.current.rotation.y -= d * 0.055 * idle
-    shell.current.rotation.x += d * 0.03 * idle
-    shell.current.position.y = Math.sin(t * 0.55 * idle + 0.4) * 0.07
+    const g = poseGroup.current
+    g.position.set(c.x, c.y, c.z)
+    g.scale.setScalar(c.s)
+    g.rotation.set(c.rx, c.ry, 0)
 
-    ringA.current.rotation.z += d * 0.04 * idle
-    ringB.current.rotation.y += d * 0.045 * idle
-    dust.current.rotation.y = t * 0.012 * idle
+    // Breathing bob + 3D cursor tilt on the inner group.
+    const tg = tiltGroup.current
+    tg.position.y = Math.sin(t * 0.7 * idle) * 0.045
+    tg.rotation.y = pointer.sx * 0.26 + Math.sin(t * 0.32 * idle) * 0.022
+    tg.rotation.x = -pointer.sy * 0.1 + Math.sin(t * 0.43 * idle) * 0.012
+    tg.scale.setScalar(1 + Math.sin(t * 0.95 * idle) * 0.006)
 
-    // Gentle cursor tilt (smoothed pointer values written by CameraRig)
-    const tilt = 1 - Math.exp(-3 * d)
-    group.current.rotation.y += (pointer.sx * 0.16 - group.current.rotation.y) * tilt
-    group.current.rotation.x += (-pointer.sy * 0.07 - group.current.rotation.x) * tilt
+    // Opacity softening (hero/timeline stay crisp; projects fade back).
+    const o = c.o
+    if (bustMat.current) bustMat.current.opacity = o
+    if (ringBackA.current) ringBackA.current.opacity = rest.ringBackA * o
+    if (ringFrontA.current) ringFrontA.current.opacity = rest.ringFrontA * o
+    if (ringBackB.current) ringBackB.current.opacity = rest.ringBackB * o
+    if (ringFrontB.current) ringFrontB.current.opacity = rest.ringFrontB * o
+    if (shadowMat.current) shadowMat.current.opacity = rest.shadow * o
+
+    // Slow orbital drift on the dust.
+    if (dust.current) {
+      dust.current.rotation.y = t * 0.014 * idle
+      dust.current.rotation.x = Math.sin(t * 0.08 * idle) * 0.04
+    }
   })
 
   return (
-    <group ref={group}>
-      {/* Monolith slab + plinth + hairline light slit */}
-      <group position={[-0.35, 0.15, -0.6]}>
-        <RoundedBox args={[2.0, 5.0, 0.6]} radius={0.055} smoothness={4}>
-          <meshStandardMaterial color="#191919" roughness={0.48} metalness={0.4} />
-        </RoundedBox>
-        {/* Hairline edge so the slab silhouette reads against the dark backdrop */}
-        <lineSegments position={[0, 0, 0.302]} geometry={slabEdgeGeo}>
-          <lineBasicMaterial color="#f4f4f1" transparent opacity={0.16} depthWrite={false} />
-        </lineSegments>
-        {/* Recessed obsidian face panel catches a soft sheen */}
-        <mesh position={[0, 0, 0.315]}>
-          <planeGeometry args={[1.62, 4.6]} />
-          <meshStandardMaterial color="#0d0d0d" roughness={0.36} metalness={0.6} />
-        </mesh>
-        {/* Vertical hairline light slit */}
-        <mesh position={[-0.84, 0.1, 0.34]}>
-          <boxGeometry args={[0.012, 4.0, 0.012]} />
-          <meshBasicMaterial color="#f4f4f1" transparent opacity={0.55} />
-        </mesh>
-        {/* Thin plinth */}
-        <mesh position={[0, -2.62, 0.08]}>
-          <boxGeometry args={[2.6, 0.07, 1.04]} />
-          <meshStandardMaterial color="#0b0b0b" roughness={0.6} metalness={0.3} />
-        </mesh>
-      </group>
-
-      {/* Layered faceted icosahedron core + hairline wireframe shell */}
-      <group position={[0.55, 0.5, 1.15]}>
-        <mesh ref={core}>
-          <icosahedronGeometry args={[1.1, 1]} />
-          <meshStandardMaterial color="#deded9" roughness={0.3} metalness={0.52} flatShading />
-        </mesh>
-        <lineSegments ref={shell} geometry={shellGeo}>
-          <lineBasicMaterial color="#f4f4f1" transparent opacity={0.22} depthWrite={false} />
-        </lineSegments>
-      </group>
-
-      {/* Two hairline orbital rings */}
-      <mesh ref={ringA} rotation={[Math.PI * 0.46, 0.18, 0.35]} position={[0.35, 0.25, 0.55]}>
-        <torusGeometry args={[2.35, 0.0075, 8, 220]} />
-        <meshBasicMaterial color="#f4f4f1" transparent opacity={0.42} />
-      </mesh>
-      <mesh ref={ringB} rotation={[Math.PI * 0.18, 0.9, -0.28]} position={[0.35, 0.25, 0.55]}>
-        <torusGeometry args={[2.85, 0.006, 8, 240]} />
-        <meshBasicMaterial color="#f4f4f1" transparent opacity={0.22} />
-      </mesh>
-
-      {/* Sparse floating dust */}
-      <points ref={dust} geometry={dustGeo}>
+    <>
+      {/* Sparse floating charcoal dust (always behind the bust) */}
+      <points ref={dust} geometry={dustGeo} renderOrder={1}>
         <pointsMaterial
-          color="#d8d8d3"
-          size={0.024}
+          color="#3d3d39"
+          size={0.022}
           sizeAttenuation
           transparent
-          opacity={0.5}
+          opacity={0.45}
           depthWrite={false}
+          toneMapped={false}
         />
       </points>
-    </group>
+
+      <group ref={poseGroup} position={[POSES[0].pose.x, POSES[0].pose.y, POSES[0].pose.z]} scale={POSES[0].pose.s}>
+        <group ref={tiltGroup}>
+          {/* Soft elliptical studio shadow disc beneath the bust */}
+          <mesh position={[0, -1.9, -0.04]} renderOrder={0}>
+            <planeGeometry args={[3.9, 0.72]} />
+            <meshBasicMaterial
+              ref={shadowMat}
+              map={shadowTex}
+              transparent
+              opacity={1}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </mesh>
+
+          {/* Orbit 1 — wide hairline ring around the shoulders (horizontal plane) */}
+          <OrbitRing
+            kind="xz"
+            radius={2.35}
+            tube={0.0075}
+            position={[0, -1.25, 0]}
+            rotation={[0.22, 0, -0.05]}
+            scale={[1, 1, 0.95]}
+            opacity={0.44}
+            frontOpacity={0.5}
+            backRef={ringBackA}
+            frontRef={ringFrontA}
+          />
+
+          {USE_PERSONAL_MODEL ? (
+            <Suspense fallback={null}>
+              <PersonalModel />
+            </Suspense>
+          ) : (
+            /* The sculpted bust — textured plane, depth-transparent so the rings weave */
+            <mesh position={[0, 0, 0]} renderOrder={2}>
+              <planeGeometry args={[AVATAR_PLANE, AVATAR_PLANE]} />
+              <meshBasicMaterial
+                ref={bustMat}
+                map={tex}
+                transparent
+                opacity={1}
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+
+          {/* Orbit 2 — tilted halo hugging the head, its front arc weaving over the face */}
+          <OrbitRing
+            kind="xy"
+            radius={1.42}
+            tube={0.0065}
+            position={[0, 0.12, 0]}
+            rotation={[-0.16, 0, -0.22]}
+            scale={[1.03, 0.97, 1]}
+            opacity={0.26}
+            frontOpacity={0.46}
+            backRef={ringBackB}
+            frontRef={ringFrontB}
+          />
+        </group>
+      </group>
+    </>
   )
 }
 
 /* --------------------------------------------------------------------------
-   Scroll-driven camera orbit + cursor parallax.
-   Reads the shared `beat` written by App — never triggers a React render.
+   Cursor parallax camera: a gentle lateral sway around the resting framing.
+   Reads cursor state smoothed in CameraRig; never triggers a React render.
    -------------------------------------------------------------------------- */
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
-  const isMobile = useRef(false)
-
-  useEffect(() => {
-    const update = () => {
-      isMobile.current =
-        window.innerWidth <= 640 || window.matchMedia?.('(pointer: coarse)').matches === true
-    }
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -297,39 +450,19 @@ function CameraRig() {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  const keyPos = useMemo(() => CAMERA_KEYS.map((k) => new THREE.Vector3(...k.pos)), [])
-  const keyLook = useMemo(() => CAMERA_KEYS.map((k) => new THREE.Vector3(...k.look)), [])
-  const posTarget = useRef(new THREE.Vector3(...CAMERA_KEYS[0].pos))
-  const lookTarget = useRef(new THREE.Vector3(...CAMERA_KEYS[0].look))
-  const lookCur = useRef(new THREE.Vector3(...CAMERA_KEYS[0].look))
-
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05)
-    const beat = THREE.MathUtils.clamp(useScrollStore.getState().beat, 0, keyPos.length - 1)
-    const i = Math.min(Math.floor(beat), keyPos.length - 2)
-    const raw = beat - i
-    const u = raw * raw * (3 - 2 * raw) // smoothstep: gentle dwell at each beat
-
-    posTarget.current.lerpVectors(keyPos[i], keyPos[i + 1], u)
-    lookTarget.current.lerpVectors(keyLook[i], keyLook[i + 1], u)
-    if (isMobile.current) {
-      posTarget.current.multiplyScalar(CAMERA.mobilePullback)
-      lookTarget.current.multiplyScalar(CAMERA.mobileLookScale)
-    }
-
-    // Smooth the cursor, then add a subtle camera parallax
     const pe = 1 - Math.exp(-CAMERA.parallaxEase * d)
     pointer.sx += (pointer.x - pointer.sx) * pe
     pointer.sy += (pointer.y - pointer.sy) * pe
 
     const a = 1 - Math.exp(-CAMERA.damping * d)
-    const px = posTarget.current.x + pointer.sx * CAMERA.parallax
-    const py = posTarget.current.y + pointer.sy * CAMERA.parallax * 0.55
+    const px = CAMERA.home.x + pointer.sx * CAMERA.parallax
+    const py = CAMERA.home.y + pointer.sy * CAMERA.parallax * 0.55
     camera.position.x += (px - camera.position.x) * a
     camera.position.y += (py - camera.position.y) * a
-    camera.position.z += (posTarget.current.z - camera.position.z) * a
-    lookCur.current.lerp(lookTarget.current, a)
-    camera.lookAt(lookCur.current)
+    camera.position.z += (CAMERA.home.z - camera.position.z) * a
+    camera.lookAt(CAMERA.look)
   })
 
   return null
@@ -339,15 +472,10 @@ export default function Scene() {
   return (
     <>
       <StudioBackdrop />
-      <Lights />
-      {USE_PERSONAL_MODEL ? (
-        <Suspense fallback={null}>
-          <PersonalModel />
-        </Suspense>
-      ) : (
-        <Centerpiece />
-      )}
+      <AvatarStage />
       <CameraRig />
     </>
   )
 }
+
+export { AVATAR_URL, AVATAR_PLANE }

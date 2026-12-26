@@ -12,16 +12,16 @@ const EASE = [0.22, 1, 0.36, 1]
 const COVER_MOTIFS: Record<string, ReactNode> = {
   bioasistencia: (
     <>
-      <g fill="none" stroke="rgba(244,244,241,0.68)" strokeWidth="1.2">
-        <circle cx="200" cy="150" r="88" stroke="rgba(244,244,241,0.3)" />
-        <circle cx="200" cy="150" r="62" stroke="rgba(244,244,241,0.2)" strokeDasharray="2 6" />
+      <g fill="none" stroke="rgba(17,17,16,0.68)" strokeWidth="1.2">
+        <circle cx="200" cy="150" r="88" stroke="rgba(17,17,16,0.3)" />
+        <circle cx="200" cy="150" r="62" stroke="rgba(17,17,16,0.2)" strokeDasharray="2 6" />
         <ellipse cx="200" cy="140" rx="25" ry="31" />
         <path d="M166 212c7-24 20-36 34-36s27 12 34 36" />
-        <path d="M101 90h30M101 90v30M299 90h-30M299 90v30M101 210h30M101 210v-30M299 210h-30M299 210v-30" stroke="rgba(244,244,241,0.5)" />
-        <path d="M52 150h48M300 150h48" stroke="rgba(244,244,241,0.22)" />
-        <path d="M166 158h68" stroke="rgba(244,244,241,0.35)" />
+        <path d="M101 90h30M101 90v30M299 90h-30M299 90v30M101 210h30M101 210v-30M299 210h-30M299 210v-30" stroke="rgba(17,17,16,0.5)" />
+        <path d="M52 150h48M300 150h48" stroke="rgba(17,17,16,0.22)" />
+        <path d="M166 158h68" stroke="rgba(17,17,16,0.35)" />
       </g>
-      <g fill="rgba(244,244,241,0.42)">
+      <g fill="rgba(17,17,16,0.42)">
         {Array.from({ length: 5 }).map((_, r) =>
           Array.from({ length: 6 }).map((_, c) => (
             <circle key={`${r}-${c}`} cx={64 + c * 8} cy={124 + r * 8} r="1.1" />
@@ -32,17 +32,17 @@ const COVER_MOTIFS: Record<string, ReactNode> = {
   ),
   ventafacil: (
     <>
-      <g fill="none" stroke="rgba(244,244,241,0.65)" strokeWidth="1.2">
+      <g fill="none" stroke="rgba(17,17,16,0.65)" strokeWidth="1.2">
         <rect x="132" y="64" width="136" height="164" />
         <path
           d="M132 228l12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8 16 8"
-          stroke="rgba(244,244,241,0.45)"
+          stroke="rgba(17,17,16,0.45)"
         />
-        <path d="M152 90h96M152 108h70M152 126h84" stroke="rgba(244,244,241,0.4)" />
+        <path d="M152 90h96M152 108h70M152 126h84" stroke="rgba(17,17,16,0.4)" />
         <path d="M152 150h42M214 150h34" />
-        <path d="M152 168h96" stroke="rgba(244,244,241,0.2)" />
+        <path d="M152 168h96" stroke="rgba(17,17,16,0.2)" />
       </g>
-      <g stroke="rgba(244,244,241,0.68)">
+      <g stroke="rgba(17,17,16,0.68)">
         {[0, 3, 7, 10, 13, 17, 20, 24, 27, 31, 34, 38, 41, 45, 48, 52, 55, 59, 62].map((x) => (
           <line key={x} x1={152 + x} y1={186} x2={152 + x} y2={206} strokeWidth={x % 4 === 0 ? 2 : 1} />
         ))}
@@ -50,22 +50,22 @@ const COVER_MOTIFS: Record<string, ReactNode> = {
     </>
   ),
   'cac-digital': (
-    <g fill="none" stroke="rgba(244,244,241,0.65)" strokeWidth="1.2">
+    <g fill="none" stroke="rgba(17,17,16,0.65)" strokeWidth="1.2">
       <path d="M146 236V152a54 54 0 0 1 108 0v84" />
-      <path d="M168 236V154a32 32 0 0 1 64 0v82" stroke="rgba(244,244,241,0.28)" />
-      <circle cx="200" cy="168" r="15" stroke="rgba(244,244,241,0.55)" />
-      <path d="M200 92V68M182 100l-13-18M218 100l13-18M158 120l-21-11M242 120l21-11" stroke="rgba(244,244,241,0.4)" />
-      <path d="M114 236h172" stroke="rgba(244,244,241,0.35)" />
+      <path d="M168 236V154a32 32 0 0 1 64 0v82" stroke="rgba(17,17,16,0.28)" />
+      <circle cx="200" cy="168" r="15" stroke="rgba(17,17,16,0.55)" />
+      <path d="M200 92V68M182 100l-13-18M218 100l13-18M158 120l-21-11M242 120l21-11" stroke="rgba(17,17,16,0.4)" />
+      <path d="M114 236h172" stroke="rgba(17,17,16,0.35)" />
     </g>
   ),
   'security-lab': (
-    <g fill="none" stroke="rgba(244,244,241,0.65)" strokeWidth="1.2">
+    <g fill="none" stroke="rgba(17,17,16,0.65)" strokeWidth="1.2">
       <rect x="80" y="74" width="240" height="152" />
-      <path d="M80 98h240" stroke="rgba(244,244,241,0.24)" />
+      <path d="M80 98h240" stroke="rgba(17,17,16,0.24)" />
       <path d="M102 122l12 12-12 12M124 146h22" strokeLinecap="round" />
-      <path d="M102 174h82M102 190h58" stroke="rgba(244,244,241,0.3)" />
-      <path d="M254 118l32 13v28c0 21-14 36-32 44-18-8-32-23-32-44v-28z" stroke="rgba(244,244,241,0.55)" />
-      <path d="M242 150l9 9 17-19" stroke="rgba(244,244,241,0.62)" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M102 174h82M102 190h58" stroke="rgba(17,17,16,0.3)" />
+      <path d="M254 118l32 13v28c0 21-14 36-32 44-18-8-32-23-32-44v-28z" stroke="rgba(17,17,16,0.55)" />
+      <path d="M242 150l9 9 17-19" stroke="rgba(17,17,16,0.62)" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   ),
 }
@@ -76,14 +76,14 @@ function CoverArt({ id }: { id: string }) {
     <svg className="wk-cover-art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <radialGradient id={gid} cx="34%" cy="28%" r="88%">
-          <stop offset="0%" stopColor="#2c2c2c" />
-          <stop offset="52%" stopColor="#161616" />
-          <stop offset="100%" stopColor="#090909" />
+          <stop offset="0%" stopColor="#fbfaf7" />
+          <stop offset="52%" stopColor="#f0efe9" />
+          <stop offset="100%" stopColor="#e3e1d9" />
         </radialGradient>
       </defs>
       <rect width="400" height="300" fill={`url(#${gid})`} />
       {COVER_MOTIFS[id] ?? COVER_MOTIFS.bioasistencia}
-      <rect x="12.5" y="12.5" width="375" height="275" fill="none" stroke="rgba(244,244,241,0.28)" strokeWidth="1" />
+      <rect x="12.5" y="12.5" width="375" height="275" fill="none" stroke="rgba(17,17,16,0.28)" strokeWidth="1" />
     </svg>
   )
 }

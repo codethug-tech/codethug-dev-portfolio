@@ -2,12 +2,12 @@
 
 Monochrome editorial 3D portfolio for **Victor Elere** (`codethug.dev`) — cybersecurity, Linux and software builder in Caracas, Venezuela.
 
-A single-page React app: a fixed procedural **Three.js / React Three Fiber** stage in strict black-and-white, with a scroll-scrubbed camera orbit across three beats — **Hero (About) → Résumé timeline → Projects** — and scrollable editorial content in front.
+A single-page React app: a fixed **Three.js / React Three Fiber** stage in strict light monochrome (warm paper, ink, stone) centred on Victor's sculpted 3D avatar bust, with scroll-scrubbed stage choreography across three beats — **Hero (About) → Résumé timeline → Projects** — and scrollable editorial content in front.
 
 ## Stack
 
 - **React 18 + TypeScript + Vite 5**
-- **Three.js 0.169 · @react-three/fiber 8 · @react-three/drei 9** (procedural monochrome scene — no external model or HDR required)
+- **Three.js 0.169 · @react-three/fiber 8 · @react-three/drei 9** (light editorial stage — textured bust plane + procedural rings, dust and backdrop; no external model or HDR required)
 - **Framer Motion 11** (scroll-linked fades, timeline reveals, pinned horizontal projects gallery)
 - **react-markdown** (project detail docs from `src/content/works/*.md`)
 - **Zustand** (one tiny scroll store read inside `useFrame`)
@@ -33,12 +33,12 @@ Requires Node.js 20+.
 
 ```
 web/
-  index.html                    title, meta/OG tags, dark pre-paint background, favicon
-  public/                       (empty by default — drop optional media in public/works/<slug>/)
+  index.html                    title, meta/OG tags, paper pre-paint background, favicon
+  public/images/                victor-3d-avatar.png — transparent cutout of the 3D avatar bust
   src/
     App.tsx                     hero copy, fixed canvas + fallback, scrims, editorial frame, scroll beats
     store.ts                    shared scroll state (beat, worksT)
-    scene/Scene.tsx             procedural monochrome centrepiece + scroll camera rig
+    scene/Scene.tsx             light studio stage: 3D avatar bust, orbital rings, dust, scroll poses + camera rig
     ui/Resume.tsx               résumé timeline + contact links
     ui/Works.tsx                pinned horizontal projects gallery + markdown detail dialog
     ui/SocialIcons.tsx          monochrome GitHub / Instagram / Mail icons
@@ -67,9 +67,9 @@ web/
 
 ## Scene notes
 
-- **No external assets needed.** The hero centrepiece is generated in code: a dark matte monolith slab, a faceted icosahedron core, a hairline wireframe shell, two orbital rings and sparse monochrome dust — with cursor parallax and a scroll-scrubbed camera orbit across Hero → Timeline → Projects.
-- **Drop in your own model later.** If you export a personal model (for example from Blender or intro3d) as `web/public/models/me.glb`, set `USE_PERSONAL_MODEL = true` at the top of `src/scene/Scene.tsx` — the procedural centrepiece is then swapped for your model.
-- **Graceful fallback.** Browsers without WebGL (or if the renderer throws) get a CSS-only monochrome silhouette instead of a crash (`detectWebGL` + `SceneBoundary` in `src/App.tsx`).
+- **Light editorial stage.** Warm paper backdrop shader (`#F5F4F0 → #E8E7E2`), Victor's transparent 3D avatar cutout (`public/images/victor-3d-avatar.png`, edge flood-filled so the white hair notch and lens highlight stay opaque) framed by two hairline orbital rings that weave behind and in front of him, charcoal dust and a soft studio shadow — with breathing, 3D cursor parallax and scroll-scrubbed poses across Hero → Timeline → Projects.
+- **Drop in your own model later.** If you export a rigged personal model (for example from Blender or intro3d) as `web/public/models/me.glb`, set `USE_PERSONAL_MODEL = true` at the top of `src/scene/Scene.tsx` — the bust plane is then swapped for your model.
+- **Graceful fallback.** Browsers without WebGL (or if the renderer throws) get the crisp cutout portrait on paper with CSS rings instead of a crash (`detectWebGL` + `SceneBoundary` in `src/App.tsx`).
 
 ## Deploying to codethug.dev
 
