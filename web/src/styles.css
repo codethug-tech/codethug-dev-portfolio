@@ -1440,7 +1440,9 @@ canvas {
   }
 
   .tl-body {
-    background: rgba(242, 241, 236, 0.92);
+    background: rgba(242, 241, 236, 0.96);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--line);
     padding: 20px 20px 22px;
   }

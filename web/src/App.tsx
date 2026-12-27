@@ -10,11 +10,11 @@ import LoadingScreen from './ui/LoadingScreen'
 import { useScrollStore } from './store'
 
 const COPY = {
-  kicker: 'Cybersecurity · Linux · Building software',
+  kicker: 'Cybersecurity · Linux · Agentic AI',
   title: 'Victor Elere',
   brand: 'Codethug × Ọlọ́runlékè',
   paragraphs: [
-    'I study Systems Engineering at UNEFA in Caracas. I work in cybersecurity and on Linux, and I build software: BioAsistencia, a facial-recognition attendance system for my university, and VentaFácil, a point-of-sale platform for Venezuelan businesses.',
+    'I study Systems Engineering at UNEFA in Caracas. I work in cybersecurity and on Linux, and I build software: BioAsistencia, a facial-recognition attendance system for my university, and VentaFácil, a point-of-sale platform for Venezuelan businesses — shipping with agentic AI workflows.',
   ],
 }
 

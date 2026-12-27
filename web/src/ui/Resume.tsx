@@ -40,16 +40,19 @@ const RESUME_ENTRIES: ResumeEntry[] = [
     role: 'Digital Security & Social Media Manager',
   },
   {
-    period: '2024 — Present',
-    place: 'Venezuelan Gospel Choir',
-    role: 'Content Creator',
+    period: 'Agentic AI · Workflows',
+    place: 'Agentic AI Engineering',
+    role: 'Independent Builder',
+    points: [
+      'Building software, automating engineering tasks, and running daily development workflows with agentic AI tools on Linux.',
+    ],
   },
   {
     period: 'UNEFA · Caracas',
     place: 'Systems Engineering',
-    role: '7th Semester · Red S3 — Ruta Desarrollo de Software',
+    role: '7th Semester · Software Development Track',
     points: [
-      'Arquitectura del Software project — BioAsistencia, a facial-recognition attendance system for UNEFA.',
+      'Capstone coursework: BioAsistencia, a facial-recognition attendance system built for university classes.',
     ],
   },
 ]
