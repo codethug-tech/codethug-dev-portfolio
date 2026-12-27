@@ -34,11 +34,6 @@ const RESUME_COPY: Record<
     elsewhere: 'Elsewhere',
     entries: [
       {
-        period: '2023 · Mar — Sep',
-        place: 'Nigerian Embassy in Caracas',
-        role: 'Web Security & Management Specialist',
-      },
-      {
         period: '2023',
         place: 'Prospect English Consultants',
         role: 'English Teacher',
@@ -71,11 +66,6 @@ const RESUME_COPY: Record<
     eyebrow: 'Experiencia · Educación',
     elsewhere: 'Enlaces',
     entries: [
-      {
-        period: '2023 · Mar — Sep',
-        place: 'Embajada de Nigeria en Caracas',
-        role: 'Especialista en Seguridad Web y Gestión',
-      },
       {
         period: '2023',
         place: 'Prospect English Consultants',
