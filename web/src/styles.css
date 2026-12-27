@@ -1459,8 +1459,19 @@ canvas {
     text-align: center;
   }
 
+  /* The floating bottom-left location label collides with the hero copy on
+     narrow screens (Caracas is already named in the About paragraph). */
+  .hero-meta.hm-bl {
+    display: none;
+  }
+
+  /* Use the small viewport so iOS Safari's bottom toolbar never hides the
+     last lines of the About paragraph, and keep clear of the frame line. */
   .hero {
-    padding-bottom: 96px;
+    min-height: 100vh;
+    min-height: 100svh;
+    justify-content: flex-end;
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .about {
@@ -1468,24 +1479,28 @@ canvas {
   }
 
   .about-title {
-    font-size: clamp(46px, 15.5vw, 76px);
-  }
-
-  .hero-brand {
-    font-size: 9.5px;
-    letter-spacing: 0.26em;
-    margin-right: -0.26em;
+    font-size: clamp(44px, 15vw, 76px);
   }
 
   .hero-kicker {
     font-size: 8.5px;
     letter-spacing: 0.26em;
     margin-right: -0.26em;
+    margin-bottom: 10px;
+  }
+
+  .hero-brand {
+    font-size: 9.5px;
+    letter-spacing: 0.26em;
+    margin-right: -0.26em;
+    margin-top: 12px;
   }
 
   .about-body {
-    font-size: 13.5px;
-    line-height: 1.65;
+    margin-top: 12px;
+    max-width: 100%;
+    font-size: 13px;
+    line-height: 1.6;
   }
 
   .hero-shade {

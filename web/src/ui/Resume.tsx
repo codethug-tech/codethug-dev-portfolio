@@ -57,11 +57,11 @@ const RESUME_COPY: Record<
         ],
       },
       {
-        period: 'UNEFA · Caracas',
+        period: 'Currently Enrolled · UNEFA · Caracas',
         place: 'Systems Engineering',
-        role: '7th Semester · Software Development Track',
+        role: '7th Semester · Software Development & Cybersecurity',
         points: [
-          'Capstone coursework: BioAsistencia, a facial-recognition attendance system built for university classes.',
+          'Actively taking university cybersecurity classes alongside software development coursework — including BioAsistencia, a facial-recognition attendance system built for class.',
         ],
       },
     ],
@@ -95,11 +95,11 @@ const RESUME_COPY: Record<
         ],
       },
       {
-        period: 'UNEFA · Caracas',
+        period: 'En curso · UNEFA · Caracas',
         place: 'Ingeniería de Sistemas',
-        role: '7.º Semestre · Mención Desarrollo de Software',
+        role: '7.º Semestre · Desarrollo de Software y Ciberseguridad',
         points: [
-          'Proyecto de curso: BioAsistencia, un sistema de asistencia con reconocimiento facial creado para las clases universitarias.',
+          'Actualmente cursando materias de ciberseguridad y desarrollo de software — incluido BioAsistencia, un sistema de asistencia con reconocimiento facial para clases universitarias.',
         ],
       },
     ],
