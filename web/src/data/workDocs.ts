@@ -1,5 +1,6 @@
 // Project detail content spec: one markdown file per project in
-// src/content/works/<slug>.md
+// src/content/works/<slug>.md (English) and src/content/works/es/<slug>.md
+// (Spanish). When a Spanish file is missing, the English one is used.
 //
 // Optional frontmatter (between the --- lines):
 //   title    detail title (falls back to the row name in works.ts)
@@ -14,6 +15,8 @@
 // ![](...), tables, <video>). Media placed under public/works/<slug>/ can be
 // referenced with /works/... paths.
 
+import type { Lang } from '../i18n'
+
 export interface WorkDoc {
   slug: string
   title?: string
@@ -26,7 +29,13 @@ export interface WorkDoc {
 }
 
 // Inline every markdown file as a raw string at build time
-const files = import.meta.glob('../content/works/*.md', {
+const enFiles = import.meta.glob('../content/works/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
+const esFiles = import.meta.glob('../content/works/es/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -59,13 +68,22 @@ function parseFrontmatter(raw: string): {
   return { data, body: m[2].trim() }
 }
 
-const docs: Record<string, WorkDoc> = {}
-for (const path in files) {
-  const slug = path.split('/').pop()!.replace(/\.md$/, '')
-  const { data, body } = parseFrontmatter(files[path])
-  docs[slug] = { slug, ...data, body } as WorkDoc
+function loadDocs(files: Record<string, string>): Record<string, WorkDoc> {
+  const out: Record<string, WorkDoc> = {}
+  for (const path in files) {
+    const slug = path.split('/').pop()!.replace(/\.md$/, '')
+    const { data, body } = parseFrontmatter(files[path])
+    out[slug] = { slug, ...data, body } as WorkDoc
+  }
+  return out
 }
 
-export function getWorkDoc(slug?: string): WorkDoc | null {
-  return slug ? docs[slug] || null : null
+const DOCS: Record<Lang, Record<string, WorkDoc>> = {
+  en: loadDocs(enFiles),
+  es: loadDocs(esFiles),
+}
+
+export function getWorkDoc(slug?: string, lang: Lang = 'en'): WorkDoc | null {
+  if (!slug) return null
+  return DOCS[lang][slug] || DOCS.en[slug] || null
 }

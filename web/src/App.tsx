@@ -7,15 +7,53 @@ import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
 import LoadingScreen from './ui/LoadingScreen'
+import LanguageToggle from './ui/LanguageToggle'
+import { useLang, type Lang } from './i18n'
 import { useScrollStore } from './store'
 
-const COPY = {
-  kicker: 'Cybersecurity · Linux · Agentic AI',
-  title: 'Victor Elere',
-  brand: 'Codethug × Ọlọ́runlékè',
-  paragraphs: [
-    'I study Systems Engineering at UNEFA in Caracas. I work in cybersecurity and on Linux, and I build software: BioAsistencia, a facial-recognition attendance system for my university, and VentaFácil, a point-of-sale platform for Venezuelan businesses — shipping with agentic AI workflows.',
-  ],
+const COPY: Record<
+  Lang,
+  {
+    kicker: string
+    title: string
+    brand: string
+    paragraphs: string[]
+    scroll: string
+    chrome: { name: string; byline: string; portfolio: string; location: string; motto: string }
+  }
+> = {
+  en: {
+    kicker: 'Cybersecurity · Linux · Agentic AI',
+    title: 'Victor Elere',
+    brand: 'Codethug × Ọlọ́runlékè',
+    paragraphs: [
+      'I study Systems Engineering at UNEFA in Caracas. I work in cybersecurity and on Linux, and I build software: BioAsistencia, a facial-recognition attendance system for my university, and VentaFácil, a point-of-sale platform for Venezuelan businesses — shipping with agentic AI workflows.',
+    ],
+    scroll: 'Scroll',
+    chrome: {
+      name: 'Elere Olorunleke Victor',
+      byline: 'Victor Elere — Codethug',
+      portfolio: 'Portfolio — 2026',
+      location: 'Caracas, Venezuela · ccs · ng / ve',
+      motto: 'god first — ọlọ́runlékè',
+    },
+  },
+  es: {
+    kicker: 'Ciberseguridad · Linux · IA Agéntica',
+    title: 'Victor Elere',
+    brand: 'Codethug × Ọlọ́runlékè',
+    paragraphs: [
+      'Estudio Ingeniería de Sistemas en la UNEFA, en Caracas. Trabajo en ciberseguridad y Linux, y desarrollo software: BioAsistencia, un sistema de asistencia con reconocimiento facial para mi universidad, y VentaFácil, una plataforma de punto de venta para negocios venezolanos — construyendo con flujos de trabajo de IA agéntica.',
+    ],
+    scroll: 'Deslizar',
+    chrome: {
+      name: 'Elere Olorunleke Victor',
+      byline: 'Victor Elere — Codethug',
+      portfolio: 'Portafolio — 2026',
+      location: 'Caracas, Venezuela · ccs · ng / ve',
+      motto: 'dios primero — ọlọ́runlékè',
+    },
+  },
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -59,6 +97,8 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
+  const { lang } = useLang()
+  const copy = COPY[lang]
   // Window-scroll driven so the copy is always crisp at rest (scrollY = 0)
   // and lifts, widens and blurs away over the first screen of scrolling.
   const { scrollY } = useScroll()
@@ -73,15 +113,15 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
       <motion.div className="about" style={{ filter: blur, opacity }}>
         <div className="about-intro">
           <motion.p className="hero-kicker" style={{ y: bodyY }}>
-            {COPY.kicker}
+            {copy.kicker}
           </motion.p>
           <motion.h1 className="about-title" style={{ y: titleY, letterSpacing: titleSpacing }}>
-            {COPY.title}
+            {copy.title}
           </motion.h1>
           <motion.p className="hero-brand" style={{ y: bodyY }}>
-            {COPY.brand}
+            {copy.brand}
           </motion.p>
-          {COPY.paragraphs.map((p, i) => (
+          {copy.paragraphs.map((p, i) => (
             <motion.p key={i} className="about-body" style={{ y: bodyY }}>
               {p}
             </motion.p>
@@ -89,7 +129,7 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
         </div>
       </motion.div>
       <motion.div className="scroll-cue" style={{ opacity: cueOpacity }} aria-hidden="true">
-        <span className="scroll-cue-label">Scroll</span>
+        <span className="scroll-cue-label">{copy.scroll}</span>
         <span className="scroll-cue-track">
           <span className="scroll-cue-dot" />
         </span>
@@ -99,6 +139,8 @@ function Hero({ cueOpacity }: { cueOpacity: MotionValue<number> }) {
 }
 
 export default function App() {
+  const { lang } = useLang()
+  const copy = COPY[lang]
   const [hasWebGL] = useState<boolean>(() => detectWebGL())
   const worksRef = useRef<HTMLElement>(null)
   const { scrollY } = useScroll()
@@ -217,13 +259,20 @@ export default function App() {
         <span className="hero-mark bl">+</span>
         <span className="hero-mark br">+</span>
         <div className="hero-meta hm-tl">
-          <span className="hm-name">Elere Olorunleke Victor</span>
-          <span>Victor Elere — Codethug</span>
+          <span className="hm-name">{copy.chrome.name}</span>
+          <span>{copy.chrome.byline}</span>
         </div>
-        <div className="hero-meta hm-tr">Portfolio — 2026</div>
-        <div className="hero-meta hm-bl">Caracas, Venezuela · ccs · ng / ve</div>
-        <div className="hero-meta hm-right">god first — ọlọ́runlékè</div>
+        <div className="hero-meta hm-bl">{copy.chrome.location}</div>
+        <div className="hero-meta hm-right">{copy.chrome.motto}</div>
       </motion.div>
+
+      {/* Top-right corner meta + the language switch (the switch stays put on scroll) */}
+      <div className="top-right">
+        <motion.span className="top-right-meta" style={{ opacity: heroChromeOpacity }}>
+          {copy.chrome.portfolio}
+        </motion.span>
+        <LanguageToggle />
+      </div>
 
       {/* Subtle monochrome film grain */}
       <NoiseOverlay />

@@ -5,7 +5,7 @@ role: Flutter app · face recognition · Supabase backend · CI
 tags: [Flutter, MobileFaceNet, TFLite, ML Kit, Supabase, GitHub Actions]
 ---
 
-**BioAsistencia** is a facial-recognition attendance system for UNEFA: a face capture logs entry and exit times, with a rotating QR code as a second option. It is a Flutter app with Supabase behind it, built as the Arquitectura del Software project at UNEFA (7th semester, Red S3 — Ruta Desarrollo de Software).
+**BioAsistencia** is a facial-recognition attendance system for UNEFA: a face capture logs entry and exit times, with a rotating QR code as a second option. It is a Flutter app with Supabase behind it, built as the Arquitectura del Software project at UNEFA (7th semester, Software Development Track).
 
 ## What it does
 

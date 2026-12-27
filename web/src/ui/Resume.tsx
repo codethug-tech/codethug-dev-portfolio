@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { GithubIcon, InstagramIcon, MailIcon } from './SocialIcons'
 import { TIMELINE_POINTS } from '../data/focusPoints'
+import { useLang, type Lang } from '../i18n'
 
 interface ResumeEntry {
   period: string
@@ -23,39 +24,87 @@ const SOCIAL_LINKS: { id: keyof typeof SOCIAL_ICONS; label: string; href: string
 
 // Timeline entries, in the same order as TIMELINE_POINTS (the scene reads the
 // count to pace its scroll-scrubbed camera beats).
-const RESUME_ENTRIES: ResumeEntry[] = [
-  {
-    period: '2023 · Mar — Sep',
-    place: 'Nigerian Embassy in Caracas',
-    role: 'Web Security & Management Specialist',
-  },
-  {
-    period: '2023',
-    place: 'Prospect English Consultants',
-    role: 'English Teacher',
-  },
-  {
-    period: '2023 — Present',
-    place: 'CAC Peace Tabernacle',
-    role: 'Digital Security & Social Media Manager',
-  },
-  {
-    period: 'Agentic AI · Workflows',
-    place: 'Agentic AI Engineering',
-    role: 'Independent Builder',
-    points: [
-      'Building software, automating engineering tasks, and running daily development workflows with agentic AI tools on Linux.',
+const RESUME_COPY: Record<
+  Lang,
+  { title: string; eyebrow: string; elsewhere: string; entries: ResumeEntry[] }
+> = {
+  en: {
+    title: 'Résumé',
+    eyebrow: 'Experience · Education',
+    elsewhere: 'Elsewhere',
+    entries: [
+      {
+        period: '2023 · Mar — Sep',
+        place: 'Nigerian Embassy in Caracas',
+        role: 'Web Security & Management Specialist',
+      },
+      {
+        period: '2023',
+        place: 'Prospect English Consultants',
+        role: 'English Teacher',
+      },
+      {
+        period: '2023 — Present',
+        place: 'CAC Peace Tabernacle',
+        role: 'Digital Security & Social Media Manager',
+      },
+      {
+        period: 'Agentic AI · Workflows',
+        place: 'Agentic AI Engineering',
+        role: 'Independent Builder',
+        points: [
+          'Building software, automating engineering tasks, and running daily development workflows with agentic AI tools on Linux.',
+        ],
+      },
+      {
+        period: 'UNEFA · Caracas',
+        place: 'Systems Engineering',
+        role: '7th Semester · Software Development Track',
+        points: [
+          'Capstone coursework: BioAsistencia, a facial-recognition attendance system built for university classes.',
+        ],
+      },
     ],
   },
-  {
-    period: 'UNEFA · Caracas',
-    place: 'Systems Engineering',
-    role: '7th Semester · Software Development Track',
-    points: [
-      'Capstone coursework: BioAsistencia, a facial-recognition attendance system built for university classes.',
+  es: {
+    title: 'Currículum',
+    eyebrow: 'Experiencia · Educación',
+    elsewhere: 'Enlaces',
+    entries: [
+      {
+        period: '2023 · Mar — Sep',
+        place: 'Embajada de Nigeria en Caracas',
+        role: 'Especialista en Seguridad Web y Gestión',
+      },
+      {
+        period: '2023',
+        place: 'Prospect English Consultants',
+        role: 'Profesor de Inglés',
+      },
+      {
+        period: '2023 — Presente',
+        place: 'CAC Peace Tabernacle',
+        role: 'Gerente de Seguridad Digital y Redes Sociales',
+      },
+      {
+        period: 'IA Agéntica · Flujos de trabajo',
+        place: 'Ingeniería con IA Agéntica',
+        role: 'Desarrollador Independiente',
+        points: [
+          'Desarrollo de software, automatización de tareas de ingeniería y flujos de trabajo diarios con herramientas de IA agéntica en Linux.',
+        ],
+      },
+      {
+        period: 'UNEFA · Caracas',
+        place: 'Ingeniería de Sistemas',
+        role: '7.º Semestre · Mención Desarrollo de Software',
+        points: [
+          'Proyecto de curso: BioAsistencia, un sistema de asistencia con reconocimiento facial creado para las clases universitarias.',
+        ],
+      },
     ],
   },
-]
+}
 
 const EASE = [0.22, 1, 0.36, 1]
 const containerV = {
@@ -101,8 +150,10 @@ function Entry({ entry, index }: { entry: ResumeEntry; index: number }) {
 }
 
 export default function Resume() {
+  const { lang } = useLang()
+  const copy = RESUME_COPY[lang]
   return (
-    <section className="resume" aria-label="Résumé">
+    <section className="resume" aria-label={copy.title}>
       <motion.header
         className="sec-head"
         initial={{ opacity: 0, y: 20 }}
@@ -111,13 +162,13 @@ export default function Resume() {
         transition={{ duration: 0.7, ease: EASE }}
       >
         <span className="sec-no">01</span>
-        <h2 className="resume-title">Résumé</h2>
-        <span className="sec-note">Experience · Education</span>
+        <h2 className="resume-title">{copy.title}</h2>
+        <span className="sec-note">{copy.eyebrow}</span>
       </motion.header>
 
       <div className="timeline">
-        {RESUME_ENTRIES.map((entry, i) => (
-          <Entry key={entry.place} entry={entry} index={i} />
+        {copy.entries.map((entry, i) => (
+          <Entry key={i} entry={entry} index={i} />
         ))}
       </div>
 
@@ -128,7 +179,7 @@ export default function Resume() {
         viewport={{ once: true, margin: '-8% 0px' }}
         transition={{ duration: 0.7, ease: EASE }}
       >
-        <span className="resume-links-label">Elsewhere</span>
+        <span className="resume-links-label">{copy.elsewhere}</span>
         {SOCIAL_LINKS.map((link) => {
           const Icon = SOCIAL_ICONS[link.id]
           return (

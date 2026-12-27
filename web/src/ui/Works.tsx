@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeRaw from 'rehype-raw'
 import { WORKS, type WorkListItem, type WorkSection, type WorksData } from '../data/works'
 import { getWorkDoc } from '../data/workDocs'
+import { useLang } from '../i18n'
 
 const EASE = [0.22, 1, 0.36, 1]
 
@@ -89,11 +90,19 @@ function CoverArt({ id }: { id: string }) {
 }
 
 // One slim index row: project name left, meta/tags right; the whole row opens the detail.
-function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkListItem) => void }) {
+function WorkLine({
+  item,
+  openLabel,
+  onOpen,
+}: {
+  item: WorkListItem
+  openLabel: string
+  onOpen: (item: WorkListItem) => void
+}) {
   const hasMeta = item.meta || (item.tags && item.tags.length)
   return (
     <li className="wk-line">
-      <button className="wk-line-btn" onClick={() => onOpen(item)} aria-label={`Open ${item.name}`}>
+      <button className="wk-line-btn" onClick={() => onOpen(item)} aria-label={`${openLabel} ${item.name}`}>
         <span className="wk-line-name">{item.name}</span>
         {hasMeta && (
           <span className="wk-line-meta">
@@ -114,9 +123,11 @@ function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkLis
 // One full-height gallery card: index + title + tagline, generated cover, work list.
 function SectionCard({
   section,
+  openLabel,
   onOpen,
 }: {
   section: WorkSection
+  openLabel: string
   onOpen: (item: WorkListItem) => void
 }) {
   return (
@@ -132,7 +143,7 @@ function SectionCard({
       <div className="wk-card-body">
         <ul className="wk-list">
           {section.items.map((it, i) => (
-            <WorkLine key={i} item={it} onOpen={onOpen} />
+            <WorkLine key={i} item={it} openLabel={openLabel} onOpen={onOpen} />
           ))}
         </ul>
         {section.footer && (
@@ -155,8 +166,9 @@ function WorkDetail({
   data: WorksData
   onClose: () => void
 }) {
+  const { lang } = useLang()
   const [bannerError, setBannerError] = useState(false)
-  const doc = getWorkDoc(item.slug)
+  const doc = getWorkDoc(item.slug, lang)
   const title = (doc && doc.title) || item.name
   const banner = doc && doc.banner
   const link = doc ? doc.link || item.link : item.link
@@ -237,11 +249,17 @@ function WorkDetail({
 }
 
 export default function Works({ innerRef }: { innerRef: Ref<HTMLElement> }) {
-  const data = WORKS
+  const { lang } = useLang()
+  const data = WORKS[lang]
   const sections = data.sections
   const count = sections.length
 
   const [active, setActive] = useState<WorkListItem | null>(null)
+  // Resolve the open item against the current language so the modal follows the
+  // EN / ES switch live instead of keeping the language it was opened in.
+  const activeItem = active
+    ? sections.flatMap((s) => s.items).find((it) => it.slug === active.slug) ?? active
+    : null
 
   // Vertical scroll pins the gallery and translates the track horizontally.
   const galleryRef = useRef<HTMLDivElement>(null)
@@ -284,7 +302,7 @@ export default function Works({ innerRef }: { innerRef: Ref<HTMLElement> }) {
   }, [active])
 
   return (
-    <section className="works" ref={innerRef} aria-label="Selected projects">
+    <section className="works" ref={innerRef} aria-label={data.sectionLabel}>
       <div
         className="wk-gallery"
         ref={galleryRef}
@@ -296,7 +314,7 @@ export default function Works({ innerRef }: { innerRef: Ref<HTMLElement> }) {
 
           <motion.div className="wk-track" ref={trackRef} style={{ x }}>
             {sections.map((s) => (
-              <SectionCard key={s.id} section={s} onOpen={setActive} />
+              <SectionCard key={s.id} section={s} openLabel={data.openLabel} onOpen={setActive} />
             ))}
           </motion.div>
 
@@ -310,10 +328,10 @@ export default function Works({ innerRef }: { innerRef: Ref<HTMLElement> }) {
       </div>
 
       <AnimatePresence>
-        {active && (
+        {activeItem && (
           <WorkDetail
-            key={active.slug || active.name}
-            item={active}
+            key={activeItem.slug || activeItem.name}
+            item={activeItem}
             data={data}
             onClose={() => setActive(null)}
           />
