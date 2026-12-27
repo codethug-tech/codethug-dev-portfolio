@@ -27,7 +27,7 @@ const COPY: Record<
     title: 'Victor Elere',
     brand: 'Codethug × Ọlọ́runlékè',
     paragraphs: [
-      'I study Systems Engineering at UNEFA in Caracas. I work in cybersecurity and on Linux, and I build software: BioAsistencia, a facial-recognition attendance system for my university, and VentaFácil, a point-of-sale platform for Venezuelan businesses — shipping with agentic AI workflows.',
+      'Systems Engineering student in Caracas studying cybersecurity, running Linux daily, and building software with agentic AI — including BioAsistencia and VentaFácil.',
     ],
     scroll: 'Scroll',
     chrome: {
@@ -43,7 +43,7 @@ const COPY: Record<
     title: 'Victor Elere',
     brand: 'Codethug × Ọlọ́runlékè',
     paragraphs: [
-      'Estudio Ingeniería de Sistemas en la UNEFA, en Caracas. Trabajo en ciberseguridad y Linux, y desarrollo software: BioAsistencia, un sistema de asistencia con reconocimiento facial para mi universidad, y VentaFácil, una plataforma de punto de venta para negocios venezolanos — construyendo con flujos de trabajo de IA agéntica.',
+      'Estudiante de Ingeniería de Sistemas en Caracas. Estudio ciberseguridad, uso Linux a diario y construyo software con IA agéntica — incluidos BioAsistencia y VentaFácil.',
     ],
     scroll: 'Deslizar',
     chrome: {
